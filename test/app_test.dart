@@ -1,28 +1,55 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tilovat/app.dart';
 import 'package:tilovat/audio/player.dart';
+import 'package:tilovat/data/content.dart';
 import 'package:tilovat/data/store.dart';
 import 'package:tilovat/recitation/engine.dart';
+import 'package:tilovat/ui/reader.dart';
+import 'package:tilovat/ui/settings.dart';
 
 import 'data_test.dart' show loadQuran;
 import 'fake_engine.dart';
 
 void main() {
   final quran = loadQuran();
+  late AppStore store;
+  late FakeEngine engine;
+
+  // Haqiqiy shrift: sinov shriftining enli harflari joylashuvni notoʻgʻri koʻrsatadi.
+  setUpAll(() async {
+    for (final (family, file) in [('Onest', 'Onest.ttf'), ('AmiriQuran', 'AmiriQuran.ttf')]) {
+      final bytes = File('assets/fonts/$file').readAsBytesSync();
+      await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    }
+  });
+
+  Future<Content> open(WidgetTester t, String language, {Size size = const Size(360, 720), double textScale = 1}) async {
+    t.view.physicalSize = size * 3;
+    t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    SharedPreferences.setMockInitialValues({});
+    store = AppStore(await SharedPreferences.getInstance());
+    engine = FakeEngine();
+    late Content content;
+    await t.runAsync(() async {
+      content = await Content.load();
+      await content.apply(store, [Locale(language)]);
+    });
+    await t.pumpWidget(TilovatApp(content: content, quran: quran, store: store, engine: engine, player: AyahPlayer()));
+    await t.pumpAndSettle();
+    return content;
+  }
 
   testWidgets('Ixlosni yoddan oʻqish: boshidan natijagacha', (t) async {
-    t.view.physicalSize = const Size(1080, 2280);
-    t.view.devicePixelRatio = 3;
-    addTearDown(t.view.reset);
-    SharedPreferences.setMockInitialValues({});
-    final store = AppStore(await SharedPreferences.getInstance());
-    final engine = FakeEngine();
-    await t.pumpWidget(TilovatApp(quran: quran, store: store, engine: engine, player: AyahPlayer()));
-    await t.pumpAndSettle();
-    expect(find.text('0 / 10 oyat oʻqildi'), findsOneWidget);
-
+    await open(t, 'uz');
+    expect(find.text('Oyatlar: 0 / 10'), findsOneWidget);
     await t.tap(find.text('Mushaf'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'ixlos');
@@ -31,7 +58,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Yodlash'));
     await t.pumpAndSettle();
-    await t.tap(find.text('1–4-oyatlarni yodlash'));
+    await t.tap(find.text('Yodlash: 1–4'));
     await t.pumpAndSettle();
     expect(find.textContaining('Tinglayapman, oʻqing'), findsOneWidget);
 
@@ -43,11 +70,46 @@ void main() {
     await t.pump();
     await t.tap(find.text('Tugatish'));
     await t.pumpAndSettle();
-    expect(find.text('1 ta xato topildi'), findsOneWidget);
+    expect(find.text('Xatolar: 1'), findsOneWidget);
     expect(find.text('Boshqa soʻz oʻqildi'), findsOneWidget);
     expect(store.today.ayahs, 4);
     expect(store.portions.single.surah, 112);
     expect(store.wordMistakes, {'112:4:4': 1});
-    expect(t.takeException(), isNull);
   });
+
+  testWidgets('nomaʼlum telefon tili inglizchaga, arabcha tarjimasiz ochiladi', (t) async {
+    await open(t, 'xx');
+    expect((store.t.code, store.shownTranslation), ('en', 'en'));
+    await open(t, 'ar');
+    expect((store.t.code, store.translation), ('ar', null));
+    expect(Directionality.of(t.element(find.byType(Shell))), TextDirection.rtl);
+  });
+
+  // Har bir til kichik ekranda va kattalashtirilgan yozuvda ham sigʻishi kerak.
+  for (final code in Directory('assets/i18n').listSync().map((f) => f.uri.pathSegments.last.split('.').first).where((c) => c != 'index').toList()..sort()) {
+    testWidgets('ekranlar sigʻadi: $code', (t) async {
+      await open(t, code, size: const Size(340, 640), textScale: 1.2);
+      expect(store.t.code, code);
+      for (var i = 1; i < 4; i++) {
+        await t.tap(find.byType(NavigationDestination).at(i));
+        await t.pumpAndSettle();
+      }
+      final context = t.element(find.byType(Shell));
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).last, const Offset(0, -900));
+      await t.pumpAndSettle();
+      Navigator.pop(context);
+      await t.pumpAndSettle();
+      openReader(context, (surah: 112, ayah: 1), memorizeTo: 4);
+      await t.pumpAndSettle();
+      engine.session.hear(112, 1, 3, from: (1, 1));
+      await t.pumpAndSettle();
+      await t.tap(find.text(store.t('finish')));
+      await t.pumpAndSettle();
+      expect(find.text(store.t('again')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }
+

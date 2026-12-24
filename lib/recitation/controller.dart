@@ -22,7 +22,8 @@ class RecitationController extends ChangeNotifier {
   final bool pronunciation;
 
   Phase phase = Phase.idle;
-  double progress = 0;
+
+  /// Xato matnining kaliti.
   String? error;
   ({int ayah, int word})? cursor;
   final _read = <(int, int)>{};
@@ -71,10 +72,7 @@ class RecitationController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      await engine.prepare((f) {
-        progress = f;
-        _notify();
-      });
+      await engine.prepare();
       if (_disposed) return;
       final s = _session = await engine.start(
         passage: (surah: surah.number, from: from, to: to),
@@ -155,7 +153,8 @@ class RecitationController extends ChangeNotifier {
     if (phase == Phase.failed) return;
     _autoStop?.cancel();
     phase = Phase.failed;
-    error = e is EngineError ? e.message : 'Kutilmagan xatolik: $e';
+    debugPrint('Tilovat: $e');
+    error = EngineError.keyOf(e);
     unawaited(_release());
     _notify();
   }

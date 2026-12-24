@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../data/quran.dart';
-import '../data/translit.dart';
 import 'find_by_voice.dart';
 import 'reader.dart';
 import 'theme.dart';
@@ -25,7 +24,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = Services.of(context);
+    final s = Services.of(context), t = context.t;
     final q = _query.text.trim();
     return Column(children: [
       Padding(
@@ -35,16 +34,16 @@ class _MushafScreenState extends State<MushafScreen> {
           onChanged: (_) => setState(() {}),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Sura, 2:255 yoki tarjimadan soʻz',
+            hintText: t('searchHint'),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: q.isEmpty
                 ? IconButton(
-                    tooltip: 'Ovoz bilan topish',
+                    tooltip: t('findByVoice'),
                     icon: const Icon(Icons.mic_none),
                     onPressed: () => findByVoice(context),
                   )
                 : IconButton(
-                    tooltip: 'Tozalash',
+                    tooltip: t('clear'),
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(_query.clear),
                   ),
@@ -66,10 +65,10 @@ class _MushafScreenState extends State<MushafScreen> {
             width: double.infinity,
             child: SegmentedButton(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Suralar')),
-                ButtonSegment(value: 1, label: Text('Poralar')),
-                ButtonSegment(value: 2, label: Text('Xatchoʻp')),
+              segments: [
+                ButtonSegment(value: 0, label: Text(t('surahs'))),
+                ButtonSegment(value: 1, label: Text(t('juzs'))),
+                ButtonSegment(value: 2, label: Text(t('bookmarks'))),
               ],
               selected: {_view},
               onSelectionChanged: (v) => setState(() => _view = v.first),
@@ -94,22 +93,22 @@ class _MushafScreenState extends State<MushafScreen> {
           final r = s.quran.refOf(id);
           return ListTile(
             onTap: () => openReader(context, r),
-            title: Text('${i + 1}-pora', style: context.type.titleMedium),
-            subtitle: Text('${s.quran.surah(r.surah).name}, ${r.ayah}-oyat · ${s.quran.pageOf(id)}-bet'),
+            title: Text(context.t('juzN', i + 1), style: context.type.titleMedium),
+            subtitle: Text('${context.surahName(s.quran.surah(r.surah))} ${r.ayah} · ${context.t('pageN', s.quran.pageOf(id))}'),
           );
         },
       );
 
   Widget _bookmarks(Services s) {
     final ids = s.store.bookmarks.toList()..sort();
-    if (ids.isEmpty) return const _Empty('Hali xatchoʻp yoʻq. Mushafda oyatni bosib, «Xatchoʻp qoʻyish»ni tanlang.');
+    if (ids.isEmpty) return _Empty(s.store.t('noBookmarks'));
     return ListView(children: [for (final id in ids) _AyahTile(s.quran.refOf(id))]);
   }
 
   Widget _results(Services s, String q) {
-    final surahs = s.quran.findSurahs(q), ayahs = s.quran.findAyahs(q);
+    final surahs = s.quran.findSurahs(q), ayahs = s.quran.findAyahs(q, translation: s.store.translation);
     if (surahs.isEmpty && ayahs.isEmpty) {
-      return const _Empty('Hech narsa topilmadi. Boshqa soʻz yoki «sura:oyat» raqamini yozib koʻring.');
+      return _Empty(s.store.t('noResults'));
     }
     return ListView(children: [for (final x in surahs) _SurahTile(x), for (final a in ayahs) _AyahTile(a)]);
   }
@@ -139,8 +138,8 @@ class _SurahTile extends StatelessWidget {
             style: context.type.titleMedium!.copyWith(color: context.inks.gold),
           ),
         ),
-        title: Text(surah.name, style: context.type.titleMedium),
-        subtitle: Text('${surah.meccan ? 'Makkiy' : 'Madaniy'} · ${surah.ayahs.length} oyat'),
+        title: Text(context.surahName(surah), style: context.type.titleMedium),
+        subtitle: Text('${context.t(surah.meccan ? 'meccan' : 'medinan')} · ${context.t('ayahsN', surah.ayahs.length)}'),
         trailing: Text(surah.arabic, textDirection: TextDirection.rtl, style: quranStyle(22, context.inks.text).copyWith(height: 1.4)),
       );
 }
@@ -152,7 +151,7 @@ class _AyahTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Services.of(context);
     final surah = s.quran.surah(ayah.surah);
-    final tr = s.quran.translationOf(ayah);
+    final tr = s.store.translationOf(ayah) ?? '';
     return ListTile(
       onTap: () => openReader(context, ayah),
       title: Text(
@@ -162,7 +161,7 @@ class _AyahTile extends StatelessWidget {
         textDirection: TextDirection.rtl,
         style: quranStyle(22, context.inks.text),
       ),
-      subtitle: Text('${surah.name}, ${ayah.ayah}. ${s.store.latin ? toLatin(tr) : tr}', maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text('${context.surahName(surah)} ${ayah.ayah}. $tr', maxLines: 2, overflow: TextOverflow.ellipsis),
     );
   }
 }

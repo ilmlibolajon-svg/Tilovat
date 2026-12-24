@@ -115,11 +115,11 @@ void main() {
     c.dispose();
   });
 
-  test('model yuklanmasa, tushunarli xabar chiqadi', () async {
-    engine = FakeEngine()..prepareError = EngineError('Internet yoʻq');
+  test('xato tushunarli xabar kalitiga aylanadi', () async {
+    engine = FakeEngine()..prepareError = EngineError(EngineFault.microphoneDenied);
     c = RecitationController(engine, ikhlas, from: 1, to: 4, hidden: false);
     await c.start();
-    expect((c.phase, c.error), (Phase.failed, 'Internet yoʻq'));
+    expect((c.phase, c.error), (Phase.failed, 'micDenied'));
     c.dispose();
   });
 }

@@ -13,7 +13,7 @@ class ResultsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = Services.of(context);
+    final s = Services.of(context), t = context.t;
     final store = s.store;
     final all = store.days.values;
     final ayahs = all.fold(0, (n, d) => n + d.ayahs);
@@ -27,34 +27,34 @@ class ResultsScreen extends StatelessWidget {
     final today = dayKey(store.now);
     final weak = store.weakAyahs();
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
-      Text('Natijalar', style: context.type.headlineSmall),
+      Text(t('results'), style: context.type.headlineSmall),
       const SizedBox(height: 16),
       Sheet(
         child: Column(children: [
-          _row(context, 'Oʻqilgan oyatlar', '$ayahs'),
-          _row(context, 'Xatosiz oʻqilgan soʻzlar',
+          _row(context, t('recitedAyahs'), '$ayahs'),
+          _row(context, t('cleanWords'),
               words == 0 ? '–' : '${(100 * max(0, words - mistakes) / words).toStringAsFixed(1)}%'),
-          _row(context, 'Yodlangan oyatlar', '${memorized.length}'),
-          _row(context, 'Ketma-ket kunlar', '${store.streak}'),
+          _row(context, t('memorizedAyahs'), '${memorized.length}'),
+          _row(context, t('daysInRow'), '${store.streak}'),
         ]),
       ),
-      const SectionTitle('Oxirgi 14 kun'),
+      SectionTitle(t('last14')),
       _Days(store.lastDays(14), store.dailyGoal),
-      const SectionTitle('Yodlangan boʻlaklar'),
+      SectionTitle(t('passages')),
       if (portions.isEmpty)
         Text(
-          'Mushafda oyatni bosib, «Yodlash»ni tanlang. Yoddan oʻqiganingiz shu yerda takrorlash jadvaliga tushadi.',
+          t('memorizeHint'),
           style: TextStyle(color: context.colors.onSurfaceVariant),
         ),
       for (final p in portions)
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           onTap: () => openReader(context, (surah: p.surah, ayah: p.from), memorizeTo: p.to),
-          title: Text('${s.quran.surah(p.surah).name}, ${p.from}–${p.to}'),
-          subtitle: LinearProgressIndicator(value: (p.level + 1) / reviewIntervals.length, semanticsLabel: 'Mustahkamlik'),
-          trailing: Text(p.due.compareTo(today) <= 0 ? 'Bugun' : p.due.split('-').reversed.take(2).join('.')),
+          title: Text('${context.surahName(s.quran.surah(p.surah))} ${p.from}–${p.to}'),
+          subtitle: LinearProgressIndicator(value: (p.level + 1) / reviewIntervals.length),
+          trailing: Text(p.due.compareTo(today) <= 0 ? t('today') : p.due.split('-').reversed.take(2).join('.')),
         ),
-      if (weak.isNotEmpty) const SectionTitle('Koʻp xato qilingan oyatlar'),
+      if (weak.isNotEmpty) SectionTitle(t('weak')),
       for (final w in weak) WeakAyahTile(w.$1, w.$2, w.$3),
     ]);
   }
@@ -92,7 +92,7 @@ class _Days extends StatelessWidget {
               for (final (date, d) in days)
                 Expanded(
                   child: Tooltip(
-                    message: '${date.day}.${date.month.toString().padLeft(2, '0')}: ${d.ayahs} oyat, ${d.mistakes} xato',
+                    message: '${date.day}.${date.month.toString().padLeft(2, '0')}: ${context.t('ayahsN', d.ayahs)}, ${context.t('mistakesN', d.mistakes)}',
                     triggerMode: TooltipTriggerMode.tap,
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -122,7 +122,7 @@ class _Days extends StatelessWidget {
         Row(children: [
           Container(width: 16, height: 1, color: context.inks.gold),
           const SizedBox(width: 6),
-          Text('Maqsad: $goal oyat', style: context.type.labelMedium!.copyWith(color: context.colors.onSurfaceVariant)),
+          Text('${context.t('dailyGoal')}: $goal', style: context.type.labelMedium!.copyWith(color: context.colors.onSurfaceVariant)),
         ]),
       ]),
     );

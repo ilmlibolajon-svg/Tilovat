@@ -1,6 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations, GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import 'audio/player.dart';
+import 'data/content.dart';
 import 'data/quran.dart';
 import 'data/store.dart';
 import 'recitation/engine.dart';
@@ -12,9 +15,10 @@ import 'ui/writing.dart';
 
 /// Butun ilova uchun umumiy xizmatlar. `Services.of` saqlangan holat oʻzgarganda qayta chizdiradi.
 class Services extends InheritedNotifier<AppStore> {
-  const Services({super.key, required this.quran, required AppStore store, required this.engine, required this.player, required super.child})
+  const Services({super.key, required this.content, required this.quran, required AppStore store, required this.engine, required this.player, required super.child})
       : super(notifier: store);
 
+  final Content content;
   final Quran quran;
   final RecitationEngine engine;
   final AyahPlayer player;
@@ -25,8 +29,9 @@ class Services extends InheritedNotifier<AppStore> {
 }
 
 class TilovatApp extends StatelessWidget {
-  const TilovatApp({super.key, required this.quran, required this.store, required this.engine, required this.player});
+  const TilovatApp({super.key, required this.content, required this.quran, required this.store, required this.engine, required this.player});
 
+  final Content content;
   final Quran quran;
   final AppStore store;
   final RecitationEngine engine;
@@ -34,6 +39,7 @@ class TilovatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Services(
+        content: content,
         quran: quran,
         store: store,
         engine: engine,
@@ -45,6 +51,13 @@ class TilovatApp extends StatelessWidget {
             theme: buildTheme(Brightness.light),
             darkTheme: buildTheme(Brightness.dark),
             themeMode: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark][Services.of(context).store.theme],
+            locale: Locale(Services.of(context).store.t.code),
+            supportedLocales: [for (final c in content.languages.keys) Locale(c)],
+            localizationsDelegates: const [
+              _WithFallback<MaterialLocalizations>(GlobalMaterialLocalizations.delegate),
+              _WithFallback<CupertinoLocalizations>(GlobalCupertinoLocalizations.delegate),
+              GlobalWidgetsLocalizations.delegate,
+            ],
             home: const Shell(),
           ),
         ),
@@ -61,7 +74,9 @@ class _ShellState extends State<Shell> {
   int _tab = 0;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Scaffold(
         body: SafeArea(
           bottom: false,
           child: IndexedStack(index: _tab, children: const [HomeScreen(), MushafScreen(), WritingScreen(), ResultsScreen()]),
@@ -69,12 +84,26 @@ class _ShellState extends State<Shell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Bugun'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Mushaf'),
-            NavigationDestination(icon: Icon(Icons.draw_outlined), selectedIcon: Icon(Icons.draw), label: 'Yozish'),
-            NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Natijalar'),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.today_outlined), selectedIcon: const Icon(Icons.today), label: t('today')),
+            NavigationDestination(icon: const Icon(Icons.menu_book_outlined), selectedIcon: const Icon(Icons.menu_book), label: t('mushaf')),
+            NavigationDestination(icon: const Icon(Icons.draw_outlined), selectedIcon: const Icon(Icons.draw), label: t('writing')),
+            NavigationDestination(icon: const Icon(Icons.insights_outlined), selectedIcon: const Icon(Icons.insights), label: t('results')),
           ],
         ),
       );
+  }
+}
+
+/// Flutter'ning tayyor matnlari hamma tilda ham yoʻq (masalan, somali, tojik). Unda inglizchasi olinadi.
+class _WithFallback<T> extends LocalizationsDelegate<T> {
+  const _WithFallback(this._all);
+  final LocalizationsDelegate<T> _all;
+
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<T> load(Locale locale) => _all.load(_all.isSupported(locale) ? locale : const Locale('en'));
+  @override
+  bool shouldReload(_WithFallback<T> old) => false;
 }

@@ -4,10 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../app.dart';
-import '../audio/player.dart';
+import '../audio/reciters.dart';
 import '../data/quran.dart';
 import '../data/store.dart';
-import '../data/translit.dart';
 import '../recitation/controller.dart';
 import '../recitation/engine.dart';
 import 'theme.dart';
@@ -45,6 +44,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _s.player.addListener(_followPlayer);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _s.store.setLastRead(_s.quran.idOf(widget.at));
+      // Model oldindan ochiladi, mikrofon tugmasi bosilganda kutilmaydi.
+      unawaited(_s.engine.prepare().then((_) {}, onError: (Object _) {}));
       if (widget.memorizeTo case final to?) _recite(widget.at.ayah, to, hidden: true);
     });
   }
@@ -79,14 +80,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (_s.player.current case final a?) _follow(a.ayah);
     if (_s.player.error case final e?) {
       _s.player.error = null;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(e))));
     }
   }
 
   Future<void> _play(int from) async {
     _followed = null;
     _closeSession();
-    await _s.player.play(_surah, from, reciter: reciters[_s.store.reciter], repeat: _s.store.repeat);
+    await _s.player.play(_surah, from, reciter: reciterById(_s.store.reciter), repeat: _s.store.repeat);
   }
 
   Future<void> _recite(int from, int to, {required bool hidden}) async {
@@ -135,10 +136,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
         builder: (context, set) => Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Qaysi oyatlarni yoddan oʻqiysiz?', style: context.type.titleLarge),
+            Text(context.t('fromMemory'), style: context.type.titleLarge),
             const SizedBox(height: 8),
             Text(
-              'Soʻzlar yashirinadi va toʻgʻri oʻqiganingiz sari ochiladi.',
+              context.t('memorizeHint'),
               style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
@@ -155,7 +156,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: () => Navigator.pop(context, true),
-              child: Text('${range.start.round()}–${range.end.round()}-oyatlarni yodlash'),
+              child: Text('${context.t('memorize')}: ${range.start.round()}–${range.end.round()}'),
             ),
           ]),
         ),
@@ -166,7 +167,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Future<void> _ayahMenu(int ayah) async {
     final id = _s.quran.idOf((surah: _surah.number, ayah: ayah));
-    final marked = _s.store.bookmarks.contains(id);
+    final marked = _s.store.bookmarks.contains(id), t = _s.store.t;
     final action = await showModalBottomSheet<VoidCallback>(
       context: context,
       isScrollControlled: true,
@@ -175,19 +176,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(context, fn));
         return SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('${_surah.name}, $ayah-oyat', style: context.type.titleMedium),
+            Text('${context.surahName(_surah)} $ayah', style: context.type.titleMedium),
             const SizedBox(height: 8),
-            item(Icons.mic_none, 'Shu yerdan tilovat qilish', () => _recite(ayah, _surah.ayahs.length, hidden: false)),
-            item(Icons.visibility_off_outlined, 'Yodlash', () => _pickRange(ayah)),
-            item(Icons.volume_up_outlined, 'Qoridan tinglash', () => _play(ayah)),
-            item(Icons.draw_outlined, 'Xira harflar ustidan yozish', () {
+            item(Icons.mic_none, t('recite'), () => _recite(ayah, _surah.ayahs.length, hidden: false)),
+            item(Icons.visibility_off_outlined, t('memorize'), () => _pickRange(ayah)),
+            item(Icons.volume_up_outlined, t('listen'), () => _play(ayah)),
+            item(Icons.draw_outlined, t('traceLetters'), () {
               final words = _surah.ayahs[ayah - 1];
-              openTracing(context, '${_surah.name}, $ayah-oyat', [
-                for (final (i, w) in words.indexed) (label: '${i + 1}-soʻz', text: w),
+              openTracing(context, '${_surah.nameIn(t.code)} $ayah', [
+                for (final (i, w) in words.indexed) (label: '${i + 1}', text: w),
               ]);
             }),
             item(marked ? Icons.bookmark_remove_outlined : Icons.bookmark_add_outlined,
-                marked ? 'Xatchoʻpni olib tashlash' : 'Xatchoʻp qoʻyish', () => _s.store.toggleBookmark(id)),
+                t(marked ? 'removeBookmark' : 'addBookmark'), () => _s.store.toggleBookmark(id)),
           ]),
         );
       },
@@ -200,11 +201,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final s = Services.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_surah.name),
+        title: Text(context.surahName(_surah)),
         actions: [
           Center(
             child: Text(
-              '${s.quran.juzOf(_surah.firstId + _start - 1)}-pora, ${s.quran.pageOf(_surah.firstId + _start - 1)}-bet',
+              '${context.t('juzN', s.quran.juzOf(_surah.firstId + _start - 1))} · ${context.t('pageN', s.quran.pageOf(_surah.firstId + _start - 1))}',
               style: context.type.bodySmall!.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
@@ -244,7 +245,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final id = _surah.firstId + a - 1;
     final sounding = s.player.current == (surah: _surah.number, ayah: a);
     final outside = rec != null && (a < rec.from || a > rec.to);
-    final tr = s.quran.translationOf((surah: _surah.number, ayah: a));
+    final tr = s.store.translationOf((surah: _surah.number, ayah: a));
     final hideTranslation = rec != null && rec.hidden && rec.phase != Phase.done;
 
     TextStyle? style(int w) {
@@ -275,20 +276,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ]),
               textDirection: TextDirection.rtl,
               // Yashirin soʻzlarni ekran oʻqigich ham aytib qoʻymasin.
-              semanticsLabel: hideTranslation && !outside ? '$a-oyat, yashirin' : null,
+              semanticsLabel: hideTranslation && !outside ? '$a' : null,
               style: quranStyle(s.store.fontSize, inks.text),
             ),
           ),
-          if (s.store.showTranslation && !hideTranslation)
+          if (tr != null && !hideTranslation)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                s.store.latin ? toLatin(tr) : tr,
+                tr,
+                textDirection: const {'fa', 'ur', 'ps', 'ug', 'ku', 'he', 'bm'}.contains(s.store.shownTranslation) ? TextDirection.rtl : TextDirection.ltr,
                 style: context.type.bodyMedium!.copyWith(color: context.colors.onSurfaceVariant, height: 1.5),
               ),
             ),
           if (s.store.bookmarks.contains(id))
-            Align(alignment: Alignment.centerLeft, child: Icon(Icons.bookmark, size: 18, color: inks.gold, semanticLabel: 'Xatchoʻp')),
+            Align(alignment: AlignmentDirectional.centerStart, child: Icon(Icons.bookmark, size: 18, color: inks.gold, semanticLabel: context.t('bookmarks'))),
         ]),
       ),
     );
@@ -311,67 +313,67 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _actions(Services s) => Row(children: [
         if (s.player.playing)
-          IconButton.filledTonal(tooltip: 'Toʻxtatish', onPressed: s.player.stop, icon: const Icon(Icons.stop))
+          IconButton.filledTonal(tooltip: context.t('stop'), onPressed: s.player.stop, icon: s.player.loading ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.stop))
         else
-          IconButton.outlined(tooltip: 'Qoridan tinglash', onPressed: () => _play(_start), icon: const Icon(Icons.volume_up_outlined)),
+          IconButton.outlined(tooltip: context.t('listen'), onPressed: () => _play(_start), icon: const Icon(Icons.volume_up_outlined)),
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             onPressed: () => _recite(_start, _surah.ayahs.length, hidden: false),
             icon: const Icon(Icons.mic),
-            label: Text('$_start-oyatdan tilovat'),
+            label: Text('${context.t('recite')}: $_start'),
           ),
         ),
         const SizedBox(width: 10),
-        IconButton.outlined(tooltip: 'Yodlash', onPressed: () => _pickRange(_start), icon: const Icon(Icons.visibility_off_outlined)),
+        IconButton.outlined(tooltip: context.t('memorize'), onPressed: () => _pickRange(_start), icon: const Icon(Icons.visibility_off_outlined)),
       ]);
 
   Widget _session(RecitationController r) {
-    final muted = TextStyle(color: context.colors.onSurfaceVariant);
+    final muted = TextStyle(color: context.colors.onSurfaceVariant), t = context.t;
     switch (r.phase) {
       case Phase.idle || Phase.preparing:
         return Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text(r.engine.ready ? 'Mikrofon ochilmoqda…' : 'Ovoz modeli yuklanmoqda (bir marta, 34 MB)'),
+              Text(t('preparing')),
               const SizedBox(height: 10),
-              LinearProgressIndicator(value: r.engine.ready || r.progress == 0 || r.progress >= 1 ? null : r.progress),
+              const LinearProgressIndicator(),
             ]),
           ),
-          TextButton(onPressed: _closeSession, child: const Text('Bekor qilish')),
+          TextButton(onPressed: _closeSession, child: Text(t('cancel'))),
         ]);
       case Phase.listening || Phase.finishing:
         final n = r.mistakes.length;
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text.rich(TextSpan(children: [
-            TextSpan(text: r.cursor == null ? 'Tinglayapman, oʻqing' : '${r.cursor!.ayah}-oyat', style: context.type.titleMedium),
-            TextSpan(text: n == 0 ? '   Xato yoʻq' : '   $n ta xato', style: n == 0 ? muted : TextStyle(color: context.inks.mistake)),
+            TextSpan(text: r.cursor == null ? t('listening') : '${context.surahName(_surah)} ${r.cursor!.ayah}', style: context.type.titleMedium),
+            TextSpan(text: n == 0 ? '   ${t('noMistakes')}' : '   ${t('mistakesN', n)}', style: n == 0 ? muted : TextStyle(color: context.inks.mistake)),
           ])),
           const SizedBox(height: 10),
           Row(children: [
             if (r.hidden) ...[
               Expanded(
-                child: OutlinedButton(onPressed: r.phase == Phase.listening ? r.peek : null, child: const Text('Soʻzni ochish')),
+                child: OutlinedButton(onPressed: r.phase == Phase.listening ? r.peek : null, child: Text(t('reveal'))),
               ),
               const SizedBox(width: 10),
             ],
             Expanded(
               child: FilledButton(
                 onPressed: r.phase == Phase.listening ? r.stop : null,
-                child: Text(r.phase == Phase.listening ? 'Tugatish' : 'Tekshirilmoqda…'),
+                child: Text(r.phase == Phase.listening ? t('finish') : t('checking')),
               ),
             ),
           ]),
         ]);
       case Phase.failed:
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(r.error!, style: TextStyle(color: context.inks.mistake)),
+          Text(t(r.error!), style: TextStyle(color: context.inks.mistake)),
           const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(onPressed: _closeSession, child: const Text('Yopish')),
+            TextButton(onPressed: _closeSession, child: Text(context.t('close'))),
             const SizedBox(width: 8),
-            FilledButton(onPressed: () => _recite(r.from, r.to, hidden: r.hidden), child: const Text('Qayta urinish')),
+            FilledButton(onPressed: () => _recite(r.from, r.to, hidden: r.hidden), child: Text(t('retry'))),
           ]),
         ]);
       case Phase.done:
@@ -381,19 +383,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _summary(RecitationController r, TextStyle muted) {
     final list = r.mistakes.toList()..sort((a, b) => (a.at.ayah * 1000 + a.at.word).compareTo(b.at.ayah * 1000 + b.at.word));
-    final heard = r.readWords > 0;
+    final heard = r.readWords > 0, t = context.t;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
-        !heard ? 'Tilovat eshitilmadi' : list.isEmpty ? 'Xatosiz oʻqidingiz' : '${list.length} ta xato topildi',
+        !heard ? t('notHeard') : list.isEmpty ? t('noMistakes') : t('mistakesN', list.length),
         style: context.type.titleLarge,
       ),
       Text(
         !heard
-            ? 'Telefonni yaqinroq tutib, ovoz chiqarib oʻqing.'
+            ? t('speakUp')
             : [
-                '${r.readAyahs} oyat, ${r.readWords} soʻz',
-                if (r.peeks > 0) '${r.peeks} soʻz ochib koʻrildi',
-                if (_portion case final p?) 'keyingi takror ${p.due.split('-').reversed.take(2).join('.')}',
+                t('ayahsN', r.readAyahs),
+                t('wordsN', r.readWords),
+                if (r.peeks > 0) t('revealedN', r.peeks),
+                if (_portion case final p?) t('nextReview', p.due.split('-').reversed.take(2).join('.')),
               ].join(' · '),
         style: muted,
       ),
@@ -410,14 +413,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 },
                 title: Text(
                   switch (m.kind) {
-                    MistakeKind.wrong => 'Boshqa soʻz oʻqildi',
-                    MistakeKind.omitted => 'Soʻz tushib qoldi',
-                    MistakeKind.added => 'Ortiqcha soʻz qoʻshildi',
-                    MistakeKind.skipped => 'Shu joydan oʻtkazib yuborildi',
-                    MistakeKind.pronunciation => 'Talaffuz: ${m.detail}',
+                    MistakeKind.wrong => t('wrongWord'),
+                    MistakeKind.omitted => t('omittedWord'),
+                    MistakeKind.added => t('addedWord'),
+                    MistakeKind.skipped => t('skippedHere'),
+                    MistakeKind.pronunciation => t('pronunciation'),
                   },
                 ),
-                subtitle: Text('${m.at.ayah}-oyat, ${m.at.word}-soʻz'),
+                subtitle: Text('${context.surahName(_surah)} ${m.at.ayah}'),
                 trailing: Text(
                   _surah.ayahs[m.at.ayah - 1][m.at.word - 1],
                   textDirection: TextDirection.rtl,
@@ -428,9 +431,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () => _recite(r.from, r.to, hidden: r.hidden), child: const Text('Qayta oʻqish'))),
+        Expanded(child: OutlinedButton(onPressed: () => _recite(r.from, r.to, hidden: r.hidden), child: Text(t('again')))),
         const SizedBox(width: 10),
-        Expanded(child: FilledButton(onPressed: _closeSession, child: const Text('Yopish'))),
+        Expanded(child: FilledButton(onPressed: _closeSession, child: Text(context.t('close')))),
       ]),
     ]);
   }

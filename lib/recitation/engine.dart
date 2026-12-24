@@ -1,5 +1,7 @@
 import 'package:tilawa_sdk/tilawa_sdk.dart' as t;
 
+import 'model_files.dart';
+
 /// Soʻz manzili, 1 dan boshlab.
 typedef WordAt = ({int surah, int ayah, int word});
 
@@ -13,23 +15,33 @@ class Heard extends EngineEvent {
 enum MistakeKind { wrong, omitted, added, skipped, pronunciation }
 
 class MistakeEvent extends EngineEvent {
-  MistakeEvent(this.id, this.kind, this.at, {this.active = true, this.detail});
+  MistakeEvent(this.id, this.kind, this.at, {this.active = true});
   final String id;
   final MistakeKind kind;
   final WordAt at;
 
   /// `false`: oʻquvchi oʻzini tuzatdi yoki model ishonchi yetmadi, belgini olib tashlash kerak.
   final bool active;
-
-  /// Talaffuz xatosining turi.
-  final String? detail;
 }
 
+enum EngineFault { microphoneDenied, microphoneBusy, engine }
+
 class EngineError implements Exception {
-  EngineError(this.message);
+  EngineError(this.fault, [this.message = '']);
+  final EngineFault fault;
   final String message;
+
+  /// Matn kaliti.
+  String get key => switch (fault) {
+        EngineFault.microphoneDenied => 'micDenied',
+        EngineFault.microphoneBusy => 'micBusy',
+        EngineFault.engine => 'engineError',
+      };
+
+  static String keyOf(Object e) => e is EngineError ? e.key : 'engineError';
+
   @override
-  String toString() => message;
+  String toString() => 'EngineError($fault, $message)';
 }
 
 abstract class EngineSession {
@@ -42,8 +54,7 @@ abstract class EngineSession {
 }
 
 abstract class RecitationEngine {
-  bool get ready;
-  Future<void> prepare(void Function(double fraction) onProgress);
+  Future<void> prepare();
 
   /// [passage] boʻlmasa, model oʻqilayotgan joyni butun Qurʼondan oʻzi topadi.
   Future<EngineSession> start({({int surah, int from, int to})? passage, bool pronunciation = false});
@@ -53,42 +64,31 @@ abstract class RecitationEngine {
 class TilawaEngine implements RecitationEngine {
   t.Tilawa? _tilawa;
   Future<void>? _loading;
-  final _listeners = <void Function(double)>[];
 
   @override
-  bool get ready => _tilawa != null;
-
-  @override
-  Future<void> prepare(void Function(double) onProgress) async {
-    if (ready) return;
-    _listeners.add(onProgress);
+  Future<void> prepare() async {
+    if (_tilawa != null) return;
     try {
       await (_loading ??= _load());
     } finally {
-      _listeners.remove(onProgress);
-      if (!ready) _loading = null;
+      _loading = null;
     }
   }
 
   Future<void> _load() async {
-    // Model 25 MB, maʼlumotnoma 8,5 MB: faqat birinchi marta yuklanadi.
-    const share = {'model': (0.0, 0.75), 'reference': (0.75, 0.25)};
-    final done = <String, double>{};
+    final options = t.TilawaOptions(tier: t.TilawaTier.lite, assetBase: await ModelFiles.base(), telemetry: false);
     try {
-      _tilawa = await t.Tilawa.create(t.TilawaOptions(
-        telemetry: false,
-        onProgress: (p) {
-          if (!share.containsKey(p.stage)) return;
-          done[p.stage] = p.fraction.clamp(0, 1).toDouble();
-          final sum = [for (final e in done.entries) e.value * share[e.key]!.$2].fold(0.0, (a, b) => a + b);
-          for (final l in [..._listeners]) {
-            l(sum);
-          }
-        },
-      ));
-    } on t.TilawaException catch (e) {
-      throw _translate(e);
+      _tilawa = await t.Tilawa.create(options);
+    } on t.TilawaException {
+      // Birinchi ishga tushirish (yoki tizim keshni tozalagan): fayllarni ilova ichidan chiqarib, qayta ochamiz.
+      try {
+        await ModelFiles.unpack();
+        _tilawa = await t.Tilawa.create(options);
+      } on t.TilawaException catch (e) {
+        throw _translate(e);
+      }
     }
+    await ModelFiles.clean();
   }
 
   @override
@@ -110,13 +110,14 @@ class TilawaEngine implements RecitationEngine {
   }
 }
 
-EngineError _translate(t.TilawaException e) => EngineError(switch ((e.name, e.detail)) {
-      ('MicrophoneError', 'denied') => 'Mikrofonga ruxsat berilmagan. Telefon sozlamalaridan ruxsat bering.',
-      ('MicrophoneError', _) => 'Mikrofonni ochib boʻlmadi. Uni boshqa ilova ishlatayotgan boʻlishi mumkin.',
-      ('TilawaLoadError' || 'DownloadError', _) =>
-        'Ovoz modelini yuklab boʻlmadi. Internetni tekshirib, qayta urinib koʻring.',
-      _ => 'Tilovatni kuzatishda xatolik: ${e.message}',
-    });
+EngineError _translate(t.TilawaException e) => EngineError(
+      switch ((e.name, e.detail)) {
+        ('MicrophoneError', 'denied') => EngineFault.microphoneDenied,
+        ('MicrophoneError', _) => EngineFault.microphoneBusy,
+        _ => EngineFault.engine,
+      },
+      '$e',
+    );
 
 class _TilawaSession implements EngineSession {
   _TilawaSession(this._s);
@@ -146,19 +147,8 @@ class _TilawaSession implements EngineSession {
       'skipped_passage' => MistakeKind.skipped,
       _ => MistakeKind.pronunciation,
     };
-    return MistakeEvent(c.id, kind, c.location,
-        active: active, detail: kind == MistakeKind.pronunciation ? _pronunciation(c.errorClass) : null);
+    return MistakeEvent(c.id, kind, c.location, active: active);
   }
-
-  static String _pronunciation(String c) => switch (c) {
-        'short_vowel' => 'harakat',
-        'missing_shadda' => 'tashdid',
-        'madd_natural' => 'madd (choʻzish)',
-        'tafkheem' => 'yoʻgʻon-ingichka',
-        'ghunna' => 'gʻunna',
-        'qalqalah' => 'qalqala',
-        _ => 'harf talaffuzi',
-      };
 
   @override
   Future<void> listen() async {

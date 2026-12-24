@@ -1,25 +1,27 @@
 class Letter {
-  const Letter(this.char, this.name, {this.joins = true});
-  final String char, name;
+  const Letter(this.char, this.uzbek, this.latin, {this.joins = true});
+  final String char, uzbek, latin;
+
+  String nameIn(String language) => language == 'uz' ? uzbek : latin;
 
   /// Oʻzidan keyingi harfga ulanadimi.
   final bool joins;
 
-  /// Shakllar: (sarlavha, matn). `ـ` ulanish joyini koʻrsatadi.
+  /// Shakllar: (sarlavha kaliti, matn). `ـ` ulanish joyini koʻrsatadi.
   List<(String, String)> get forms => [
-        ('Alohida', char),
-        if (joins) ('Soʻz boshida', '$charـ'),
-        if (joins) ('Soʻz oʻrtasida', 'ـ$charـ'),
-        ('Soʻz oxirida', 'ـ$char'),
+        ('isolated', char),
+        if (joins) ('initial', '$charـ'),
+        if (joins) ('medial', 'ـ$charـ'),
+        ('final', 'ـ$char'),
       ];
 }
 
 const letters = [
-  Letter('ا', 'Alif', joins: false), Letter('ب', 'Bo'), Letter('ت', 'To'), Letter('ث', 'So'),
-  Letter('ج', 'Jim'), Letter('ح', 'Ho'), Letter('خ', 'Xo'), Letter('د', 'Dol', joins: false),
-  Letter('ذ', 'Zol', joins: false), Letter('ر', 'Ro', joins: false), Letter('ز', 'Zo', joins: false),
-  Letter('س', 'Sin'), Letter('ش', 'Shin'), Letter('ص', 'Sod'), Letter('ض', 'Zod'), Letter('ط', 'Ito'),
-  Letter('ظ', 'Izo'), Letter('ع', 'Ayn'), Letter('غ', 'Gʻayn'), Letter('ف', 'Fo'), Letter('ق', 'Qof'),
-  Letter('ك', 'Kof'), Letter('ل', 'Lom'), Letter('م', 'Mim'), Letter('ن', 'Nun'), Letter('ه', 'Ha'),
-  Letter('و', 'Vov', joins: false), Letter('ي', 'Yo'),
+  Letter('ا', 'Alif', 'Alif', joins: false), Letter('ب', 'Bo', 'Ba'), Letter('ت', 'To', 'Ta'), Letter('ث', 'So', 'Tha'),
+  Letter('ج', 'Jim', 'Jim'), Letter('ح', 'Ho', 'Ḥa'), Letter('خ', 'Xo', 'Kha'), Letter('د', 'Dol', 'Dal', joins: false),
+  Letter('ذ', 'Zol', 'Dhal', joins: false), Letter('ر', 'Ro', 'Ra', joins: false), Letter('ز', 'Zo', 'Zay', joins: false),
+  Letter('س', 'Sin', 'Sin'), Letter('ش', 'Shin', 'Shin'), Letter('ص', 'Sod', 'Ṣad'), Letter('ض', 'Zod', 'Ḍad'), Letter('ط', 'Ito', 'Ṭa'),
+  Letter('ظ', 'Izo', 'Ẓa'), Letter('ع', 'Ayn', 'ʿAyn'), Letter('غ', 'Gʻayn', 'Ghayn'), Letter('ف', 'Fo', 'Fa'), Letter('ق', 'Qof', 'Qaf'),
+  Letter('ك', 'Kof', 'Kaf'), Letter('ل', 'Lom', 'Lam'), Letter('م', 'Mim', 'Mim'), Letter('ن', 'Nun', 'Nun'), Letter('ه', 'Ha', 'Ha'),
+  Letter('و', 'Vov', 'Waw', joins: false), Letter('ي', 'Yo', 'Ya'),
 ];

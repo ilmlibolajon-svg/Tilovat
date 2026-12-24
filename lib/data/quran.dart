@@ -6,10 +6,10 @@ import 'surah_names.dart';
 import 'translit.dart';
 
 class Surah {
-  Surah(this.number, this.arabic, this.meccan, this.firstId, this.ayahs);
+  Surah(this.number, this.arabic, this.latin, this.meccan, this.firstId, this.ayahs);
 
   final int number;
-  final String arabic;
+  final String arabic, latin;
   final bool meccan;
 
   /// 1-oyatning Qurʼon boʻyicha umumiy tartib raqami (1–6236).
@@ -18,7 +18,11 @@ class Surah {
   /// Har bir oyatning soʻzlari. Indekslar tilawa modelining `ref-v3` maʼlumotnomasi bilan bir xil.
   final List<List<String>> ayahs;
 
-  String get name => surahNames[number - 1];
+  String nameIn(String language) => switch (language) {
+        'uz' => surahNames[number - 1],
+        'ar' || 'fa' || 'ur' => arabic,
+        _ => latin,
+      };
   bool get hasBasmala => number != 1 && number != 9;
   int wordCount(int from, int to) => [for (var a = from; a <= to; a++) ayahs[a - 1].length].fold(0, (a, b) => a + b);
 }
@@ -26,37 +30,31 @@ class Surah {
 typedef AyahRef = ({int surah, int ayah});
 
 class Quran {
-  Quran(this.surahs, this.translation, this.juzStarts, this.pageStarts);
+  Quran(this.surahs, this.juzStarts, this.pageStarts);
 
-  factory Quran.parse(String text, String translation) {
+  factory Quran.parse(String text) {
     final j = jsonDecode(text) as Map<String, dynamic>;
     var id = 1;
     final surahs = <Surah>[];
     for (final (i, s) in (j['surahs'] as List).indexed) {
       final ayahs = [for (final v in s['v'] as List) (v as String).split(' ')];
-      surahs.add(Surah(i + 1, s['ar'] as String, s['t'] == 'meccan', id, ayahs));
+      surahs.add(Surah(i + 1, s['ar'] as String, s['n'] as String, s['t'] == 'meccan', id, ayahs));
       id += ayahs.length;
     }
     return Quran(
       surahs,
-      [for (final s in jsonDecode(translation) as List) (s as List).cast<String>()],
       (j['juz'] as List).cast<int>(),
       (j['page'] as List).cast<int>(),
     );
   }
 
-  static Future<Quran> load() async => Quran.parse(
-        await rootBundle.loadString('assets/data/quran.json'),
-        await rootBundle.loadString('assets/data/uz_mansour.json'),
-      );
+  static Future<Quran> load() async => Quran.parse(await rootBundle.loadString('assets/data/quran.json'));
 
   final List<Surah> surahs;
-  final List<List<String>> translation;
   final List<int> juzStarts;
   final List<int> pageStarts;
 
   Surah surah(int n) => surahs[n - 1];
-  String translationOf(AyahRef r) => translation[r.surah - 1][r.ayah - 1];
   int idOf(AyahRef r) => surah(r.surah).firstId + r.ayah - 1;
 
   AyahRef refOf(int id) {
@@ -76,30 +74,41 @@ class Quran {
   int juzOf(int id) => _part(juzStarts, id);
   int pageOf(int id) => _part(pageStarts, id);
 
-  late final _uz = [for (final s in translation) for (final t in s) foldUzbek(t)];
+  List<List<String>>? _indexed;
+  List<String> _index = const [];
   late final _ar = [for (final s in surahs) for (final a in s.ayahs) foldArabic(a.join(' '))];
 
   List<Surah> findSurahs(String query) {
     final q = foldUzbek(query.trim());
     final n = int.tryParse(q);
     if (n != null) return [if (n >= 1 && n <= 114) surah(n)];
-    return [for (final s in surahs) if (foldUzbek(s.name).contains(q) || s.arabic.contains(query.trim())) s];
+    return [for (final s in surahs) if (foldUzbek(surahNames[s.number - 1]).contains(q) || foldUzbek(s.latin).contains(q) || s.arabic.contains(query.trim())) s];
   }
 
-  /// `2:255`, oʻzbekcha tarjima yoki arabcha matn boʻyicha oyatlar.
-  List<AyahRef> findAyahs(String query, {int limit = 60}) {
+  /// `2:255`, [translation] matni yoki arabcha matn boʻyicha oyatlar.
+  List<AyahRef> findAyahs(String query, {List<List<String>>? translation, int limit = 60}) {
     final q = query.trim();
     if (RegExp(r'^(\d{1,3})\s*[:.\-]\s*(\d{1,3})$').firstMatch(q) case final m?) {
       final s = int.parse(m[1]!), a = int.parse(m[2]!);
       return [if (s >= 1 && s <= 114 && a >= 1 && a <= surah(s).ayahs.length) (surah: s, ayah: a)];
     }
     final arabic = RegExp('[\u0621-\u064a]').hasMatch(q);
-    final needle = arabic ? foldArabic(q) : foldUzbek(q);
-    if (needle.length < (arabic ? 2 : 3)) return const [];
-    final hay = arabic ? _ar : _uz;
     final out = <AyahRef>[];
-    for (var i = 0; i < hay.length && out.length < limit; i++) {
-      if (hay[i].contains(needle)) out.add(refOf(i + 1));
+    void scan(List<String> hay, String needle, int min) {
+      if (needle.length < min) return;
+      for (var i = 0; i < hay.length && out.length < limit; i++) {
+        if (hay[i].contains(needle)) out.add(refOf(i + 1));
+      }
+    }
+
+    if (arabic) scan(_ar, foldArabic(q), 2);
+    // Urdu, fors kabi tarjimalar ham arab yozuvida, shuning uchun ular ham koʻriladi.
+    if (out.isEmpty && translation != null) {
+      if (!identical(_indexed, translation)) {
+        _indexed = translation;
+        _index = [for (final s in translation) for (final t in s) foldUzbek(t)];
+      }
+      scan(_index, foldUzbek(q), RegExp(r'^[\x00-\x7f]+$').hasMatch(q) ? 3 : 2);
     }
     return out;
   }

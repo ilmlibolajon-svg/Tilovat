@@ -23,8 +23,7 @@ class _Finder extends StatefulWidget {
 }
 
 class _FinderState extends State<_Finder> {
-  String _status = 'Ovoz modeli tayyorlanmoqda…';
-  double? _progress;
+  String _status = 'preparing';
   bool _failed = false;
   EngineSession? _session;
   StreamSubscription<EngineEvent>? _sub;
@@ -37,7 +36,7 @@ class _FinderState extends State<_Finder> {
 
   Future<void> _run(RecitationEngine engine) async {
     try {
-      await engine.prepare((f) => mounted ? setState(() => _progress = f) : null);
+      await engine.prepare();
       if (!mounted) return;
       final s = await engine.start();
       if (!mounted) return unawaited(s.dispose());
@@ -49,7 +48,7 @@ class _FinderState extends State<_Finder> {
         }
       }, onError: _fail);
       await s.listen();
-      if (mounted) setState(() => _status = 'Tinglayapman. Istalgan oyatni oʻqing.');
+      if (mounted) setState(() => _status = 'listenAny');
     } catch (e) {
       _fail(e);
     }
@@ -59,7 +58,7 @@ class _FinderState extends State<_Finder> {
     if (mounted) {
       setState(() {
         _failed = true;
-        _status = '$e';
+        _status = EngineError.keyOf(e);
       });
     }
   }
@@ -77,9 +76,9 @@ class _FinderState extends State<_Finder> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(_failed ? Icons.error_outline : Icons.mic, size: 44, color: _failed ? context.colors.error : context.colors.primary),
           const SizedBox(height: 16),
-          Text(_status, textAlign: TextAlign.center, style: context.type.titleMedium),
+          Text(context.t(_status), textAlign: TextAlign.center, style: context.type.titleMedium),
           const SizedBox(height: 16),
-          if (!_failed) LinearProgressIndicator(value: _session == null ? _progress : null),
+          if (!_failed) const LinearProgressIndicator(),
         ]),
       );
 }

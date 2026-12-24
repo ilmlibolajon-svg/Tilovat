@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
+import '../data/content.dart';
+import '../data/quran.dart';
+
 /// Mushaf siyohlari: lojuvard matn, qizil belgi, zangori-yashil toʻgʻri oʻqilgan soʻz, zarhal oyat raqami.
 @immutable
 class Inks extends ThemeExtension<Inks> {
@@ -28,6 +32,8 @@ class Inks extends ThemeExtension<Inks> {
 }
 
 extension InksOf on BuildContext {
+  Strings get t => Services.of(this).store.t;
+  String surahName(Surah s) => s.nameIn(t.code);
   Inks get inks => Theme.of(this).extension<Inks>()!;
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get type => Theme.of(this).textTheme;

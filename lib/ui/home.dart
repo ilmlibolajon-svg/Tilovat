@@ -11,7 +11,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = Services.of(context);
+    final s = Services.of(context), t = context.t;
     final store = s.store, quran = s.quran;
     final last = quran.refOf(store.lastRead);
     final due = store.duePortions;
@@ -21,29 +21,29 @@ class HomeScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         Row(children: [
-          Expanded(child: Text('Bugun', style: context.type.headlineSmall)),
+          Expanded(child: Text(t('today'), style: context.type.headlineSmall)),
           IconButton(
-            tooltip: 'Sozlamalar',
+            tooltip: t('settings'),
             icon: const Icon(Icons.tune),
             onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
           ),
         ]),
         const SizedBox(height: 8),
         Semantics(
-          label: 'Kunlik maqsad: ${store.today.ayahs} / ${store.dailyGoal} oyat',
+          label: '${t('dailyGoal')}: ${store.today.ayahs} / ${store.dailyGoal}',
           excludeSemantics: true,
           child: SizedBox(height: 210, child: InkWord('ٱقْرَأْ', progress: store.goalProgress)),
         ),
         Text(
-          left > 0 ? '${store.today.ayahs} / ${store.dailyGoal} oyat oʻqildi' : 'Bugungi maqsad bajarildi',
+          left > 0 ? t('ayahsN', '${store.today.ayahs} / ${store.dailyGoal}') : t('goalDone'),
           textAlign: TextAlign.center,
           style: context.type.titleLarge,
         ),
         const SizedBox(height: 4),
         Text(
           switch (store.streak) {
-            0 => left > 0 ? 'Maqsadga $left oyat qoldi' : '',
-            final n => 'Ketma-ket $n kun',
+            0 => left > 0 ? t('remaining', left) : '',
+            final n => t('streak', n),
           },
           textAlign: TextAlign.center,
           style: context.type.bodyMedium!.copyWith(color: context.colors.onSurfaceVariant),
@@ -53,10 +53,10 @@ class HomeScreen extends StatelessWidget {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
           onPressed: () => openReader(context, last),
           icon: const Icon(Icons.menu_book),
-          label: Text('${quran.surah(last.surah).name}, ${last.ayah}-oyatdan davom etish'),
+          label: Text('${t('continueReading')}: ${context.surahName(quran.surah(last.surah))} ${last.ayah}'),
         ),
         if (due.isNotEmpty) ...[
-          const SectionTitle('Takrorlash vaqti keldi'),
+          SectionTitle(t('reviewDue')),
           for (final p in due.take(5))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -64,15 +64,15 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => openReader(context, (surah: p.surah, ayah: p.from), memorizeTo: p.to),
                 child: Row(children: [
                   Expanded(
-                    child: Text('${quran.surah(p.surah).name}, ${p.from}–${p.to}', style: context.type.titleMedium),
+                    child: Text('${context.surahName(quran.surah(p.surah))} ${p.from}–${p.to}', style: context.type.titleMedium),
                   ),
-                  Text('Yoddan oʻqish', style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w600)),
+                  Text(t('fromMemory'), style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w600)),
                 ]),
               ),
             ),
         ],
         if (weak.isNotEmpty) ...[
-          const SectionTitle('Mustahkamlash kerak'),
+          SectionTitle(t('weak')),
           for (final w in weak) WeakAyahTile(w.$1, w.$2, w.$3),
         ],
       ],
@@ -113,7 +113,7 @@ class WeakAyahTile extends StatelessWidget {
             style: quranStyle(24, context.inks.text),
           ),
           Text(
-            '${surah.name}, ${ayah.ayah}-oyat · $count ta xato',
+            '${context.surahName(surah)} ${ayah.ayah} · ${context.t('mistakesN', count)}',
             style: context.type.bodySmall!.copyWith(color: context.colors.onSurfaceVariant),
           ),
         ]),

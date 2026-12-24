@@ -1,0 +1,302 @@
+{
+ "uz": {
+  "name": "Oʻzbekcha",
+  "author": "Alauddin Mansour",
+  "source": "QuranEnc.com"
+ },
+ "en": {
+  "name": "English",
+  "author": "Rowwad Translation Center",
+  "source": "QuranEnc.com"
+ },
+ "ru": {
+  "name": "Русский",
+  "author": "Elmir Kuliev",
+  "source": "fawazahmed0/quran-api"
+ },
+ "tr": {
+  "name": "Türkçe",
+  "author": "Muslim Shahin",
+  "source": "QuranEnc.com"
+ },
+ "id": {
+  "name": "Bahasa Indonesia",
+  "author": "Indonesian Islamic Affairs Ministry",
+  "source": "QuranEnc.com"
+ },
+ "ms": {
+  "name": "Bahasa Melayu",
+  "author": "Abdullah Muhammad Basmeih",
+  "source": "fawazahmed0/quran-api"
+ },
+ "fr": {
+  "name": "Français",
+  "author": "Muhammad Hameedullah",
+  "source": "QuranEnc.com"
+ },
+ "de": {
+  "name": "Deutsch",
+  "author": "Frank Bubenheim And Nadeem Elyas",
+  "source": "QuranEnc.com"
+ },
+ "es": {
+  "name": "Español",
+  "author": "Islamic Foundation",
+  "source": "QuranEnc.com"
+ },
+ "pt": {
+  "name": "Português",
+  "author": "Helmi Nasr",
+  "source": "QuranEnc.com"
+ },
+ "it": {
+  "name": "Italiano",
+  "author": "Hamza Roberto Piccardo",
+  "source": "fawazahmed0/quran-api"
+ },
+ "nl": {
+  "name": "Nederlands",
+  "author": "Sofian S. Siregar",
+  "source": "fawazahmed0/quran-api"
+ },
+ "pl": {
+  "name": "Polski",
+  "author": "Jozefa Bielawskiego",
+  "source": "fawazahmed0/quran-api"
+ },
+ "uk": {
+  "name": "Українська",
+  "author": "Dr. Mikhailo Yaqubovic",
+  "source": "QuranEnc.com"
+ },
+ "az": {
+  "name": "Azərbaycanca",
+  "author": "Alikhan Musayev",
+  "source": "fawazahmed0/quran-api"
+ },
+ "kk": {
+  "name": "Қазақша",
+  "author": "Khalifah Altai",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ky": {
+  "name": "Кыргызча",
+  "author": "Shams Al Din Hakimov",
+  "source": "fawazahmed0/quran-api"
+ },
+ "tg": {
+  "name": "Тоҷикӣ",
+  "author": "Www.islamhouse.com",
+  "source": "QuranEnc.com"
+ },
+ "fa": {
+  "name": "فارسی",
+  "author": "Islamhouse.com Persian Team",
+  "source": "QuranEnc.com"
+ },
+ "ur": {
+  "name": "اردو",
+  "author": "Fateh Muhammad Jalandhry",
+  "source": "fawazahmed0/quran-api"
+ },
+ "hi": {
+  "name": "हिन्दी",
+  "author": "Maulana Azizul Haque Al Umari",
+  "source": "QuranEnc.com"
+ },
+ "bn": {
+  "name": "বাংলা",
+  "author": "Abu Bakr Zakaria",
+  "source": "fawazahmed0/quran-api"
+ },
+ "sw": {
+  "name": "Kiswahili",
+  "author": "Ali Muhsin Al Barwani",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ha": {
+  "name": "Hausa",
+  "author": "Abubakar Mahmood Jummi",
+  "source": "QuranEnc.com"
+ },
+ "so": {
+  "name": "Soomaali",
+  "author": "Abdullah Hasan Jacob",
+  "source": "QuranEnc.com"
+ },
+ "bs": {
+  "name": "Bosanski",
+  "author": "Muhamed Mehanovic",
+  "source": "QuranEnc.com"
+ },
+ "sq": {
+  "name": "Shqip",
+  "author": "Hassan Nahi",
+  "source": "QuranEnc.com"
+ },
+ "zh": {
+  "name": "中文",
+  "author": "Muhammad Makin",
+  "source": "QuranEnc.com"
+ },
+ "ja": {
+  "name": "日本語",
+  "author": "Ryoichi Mita",
+  "source": "QuranEnc.com"
+ },
+ "ko": {
+  "name": "한국어",
+  "author": "Hamid Choi",
+  "source": "fawazahmed0/quran-api"
+ },
+ "tt": {
+  "name": "Татарча",
+  "author": "Yakub Ibn Nugman",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ug": {
+  "name": "ئۇيغۇرچە",
+  "author": "Shaykh Muhammad Saleh",
+  "source": "QuranEnc.com"
+ },
+ "ps": {
+  "name": "پښتو",
+  "author": "Zakaria Abulsalam",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ku": {
+  "name": "کوردی",
+  "author": "Muhammad Saleh Bamoki",
+  "source": "QuranEnc.com"
+ },
+ "ta": {
+  "name": "தமிழ்",
+  "author": "Abdulhameed Baqavi",
+  "source": "QuranEnc.com"
+ },
+ "te": {
+  "name": "తెలుగు",
+  "author": "Abdul Raheem Mohammad Moulana",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ml": {
+  "name": "മലയാളം",
+  "author": "Abdul Hameed Madani And Kunhi Mohammed",
+  "source": "fawazahmed0/quran-api"
+ },
+ "si": {
+  "name": "සිංහල",
+  "author": "Naseem Ismail And Masoor Maulana, Kaleel",
+  "source": "fawazahmed0/quran-api"
+ },
+ "th": {
+  "name": "ไทย",
+  "author": "King Fahad Quran Complex",
+  "source": "fawazahmed0/quran-api"
+ },
+ "vi": {
+  "name": "Tiếng Việt",
+  "author": "Rowwad Translation Center",
+  "source": "QuranEnc.com"
+ },
+ "km": {
+  "name": "ខ្មែរ",
+  "author": "Cambodian Muslim Community Development",
+  "source": "QuranEnc.com"
+ },
+ "fil": {
+  "name": "Filipino",
+  "author": "Www.islamhouse.com",
+  "source": "QuranEnc.com"
+ },
+ "am": {
+  "name": "አማርኛ",
+  "author": "Muhammed Sadiq And Muhammed Sani Habib",
+  "source": "fawazahmed0/quran-api"
+ },
+ "om": {
+  "name": "Afaan Oromoo",
+  "author": "Ghali Apapur Apaghuna",
+  "source": "QuranEnc.com"
+ },
+ "yo": {
+  "name": "Yorùbá",
+  "author": "Shaykh Abu Rahimah Mikael Aykyuni",
+  "source": "QuranEnc.com"
+ },
+ "as": {
+  "name": "অসমীয়া",
+  "author": "Shaykh Rafeequl Islam Habibur Rahman",
+  "source": "QuranEnc.com"
+ },
+ "gu": {
+  "name": "ગુજરાતી",
+  "author": "Rabila Al Omari",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ne": {
+  "name": "नेपाली",
+  "author": "Ahl Al Hadith Central Society Of Nepal",
+  "source": "fawazahmed0/quran-api"
+ },
+ "sv": {
+  "name": "Svenska",
+  "author": "Knut Bernstrom",
+  "source": "fawazahmed0/quran-api"
+ },
+ "no": {
+  "name": "Norsk",
+  "author": "Einar Berg",
+  "source": "fawazahmed0/quran-api"
+ },
+ "ro": {
+  "name": "Română",
+  "author": "George Grigore",
+  "source": "fawazahmed0/quran-api"
+ },
+ "bg": {
+  "name": "Български",
+  "author": "Tzvetan Theophanov",
+  "source": "fawazahmed0/quran-api"
+ },
+ "mk": {
+  "name": "Македонски",
+  "author": "Macedonian Scholars",
+  "source": "QuranEnc.com"
+ },
+ "sr": {
+  "name": "Српски",
+  "author": "Rowwad Translation Center Islamhouse",
+  "source": "QuranEnc.com"
+ },
+ "cs": {
+  "name": "Čeština",
+  "author": "Preklad I. Hrbek",
+  "source": "fawazahmed0/quran-api"
+ },
+ "he": {
+  "name": "עברית",
+  "author": "Darusalam House In Jerusalem",
+  "source": "QuranEnc.com"
+ },
+ "rw": {
+  "name": "Ikinyarwanda",
+  "author": "Rwanda Muslims Association Team",
+  "source": "QuranEnc.com"
+ },
+ "ln": {
+  "name": "Lingála",
+  "author": "Zakariya Muhammed Balingongo",
+  "source": "QuranEnc.com"
+ },
+ "ny": {
+  "name": "Chichewa",
+  "author": "Khaled Ibrahim Betala",
+  "source": "QuranEnc.com"
+ },
+ "bm": {
+  "name": "ߓߡߊߣߊ߲ߞߊ߲",
+  "author": "Fodi Suliman Kanti",
+  "source": "QuranEnc.com"
+ }
+}

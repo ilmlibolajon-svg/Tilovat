@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'content.dart';
 import 'quran.dart';
+import 'translit.dart';
 
 String dayKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -39,10 +41,11 @@ class AppStore extends ChangeNotifier {
     if (raw == null) return;
     final j = jsonDecode(raw) as Map<String, dynamic>;
     fontSize = (j['fontSize'] as num?)?.toDouble() ?? fontSize;
-    reciter = j['reciter'] as int? ?? reciter;
+    if (j['reciter'] case final String r) reciter = r;
+    language = j['language'] as String? ?? language;
+    translationCode = j['translation'] as String?;
     repeat = j['repeat'] as int? ?? repeat;
     latin = j['latin'] as bool? ?? latin;
-    showTranslation = j['showTranslation'] as bool? ?? showTranslation;
     pronunciation = j['pronunciation'] as bool? ?? pronunciation;
     dailyGoal = j['dailyGoal'] as int? ?? dailyGoal;
     theme = j['theme'] as int? ?? theme;
@@ -59,10 +62,15 @@ class AppStore extends ChangeNotifier {
   final DateTime Function() _clock;
 
   double fontSize = 30;
-  int reciter = 0;
+  String reciter = 'alafasy';
+
+  /// Boʻsh boʻlsa, telefon tili ishlatiladi.
+  String language = '';
+
+  /// `null`: tilga mos odatiy tarjima, boʻsh satr: tarjimasiz.
+  String? translationCode;
   int repeat = 1;
   bool latin = true;
-  bool showTranslation = true;
   bool pronunciation = false;
   int dailyGoal = 10;
 
@@ -80,6 +88,23 @@ class AppStore extends ChangeNotifier {
   /// Yozuv mashqi: matn → eng yaxshi natija, foizda.
   final writing = <String, int>{};
   final portions = <Portion>[];
+
+  // Hozir koʻrsatilayotgan til va tarjima; saqlanmaydi, `Content.apply` yuklaydi.
+  Strings t = Strings.empty;
+  String shownTranslation = '';
+  List<List<String>>? translation;
+
+  void show(Strings strings, String code, List<List<String>>? text) {
+    t = strings;
+    shownTranslation = code;
+    translation = text;
+    notifyListeners();
+  }
+
+  String? translationOf(AyahRef r) {
+    final s = translation?[r.surah - 1][r.ayah - 1];
+    return s != null && latin && shownTranslation == 'uz' ? toLatin(s) : s;
+  }
 
   DateTime get now => _clock();
   DateTime _day(int offset) => DateTime(now.year, now.month, now.day + offset);
@@ -175,7 +200,8 @@ class AppStore extends ChangeNotifier {
           'reciter': reciter,
           'repeat': repeat,
           'latin': latin,
-          'showTranslation': showTranslation,
+          'language': language,
+          'translation': translationCode,
           'pronunciation': pronunciation,
           'dailyGoal': dailyGoal,
           'theme': theme,

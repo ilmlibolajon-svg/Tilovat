@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.4
@@ -39,6 +39,11 @@ dependencies:
   just_audio: ^0.10.6
   shared_preferences: ^2.5.6
   scrollable_positioned_list: ^0.3.8
+  path_provider: ^2.1.7
+  archive: ^4.8.0
+  flutter_localizations:
+    sdk: flutter
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +68,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/i18n/
+    - assets/translations/
+    - assets/tilawa/
+    - assets/tilawa/models/tilawa-v3-lite-c16-l256-int8/1/
+    - assets/tilawa/models/tilawa-v5-word-microscope-int8/1/
+    - assets/tilawa/reference/
     - assets/fonts/AmiriQuran-OFL.txt
     - assets/fonts/Onest-OFL.txt
   fonts:

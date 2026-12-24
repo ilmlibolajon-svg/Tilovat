@@ -12,15 +12,15 @@ class WritingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = Services.of(context).store;
+    final store = Services.of(context).store, t = context.t;
     return CustomScrollView(slivers: [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         sliver: SliverList.list(children: [
-          Text('Yozish mashqi', style: context.type.headlineSmall),
+          Text(t('writing'), style: context.type.headlineSmall),
           const SizedBox(height: 6),
           Text(
-            'Xira harf ustidan barmoq yoki stilus bilan yozing. Oyat soʻzlarini yozish uchun mushafda oyatni bosing.',
+            t('writingHint'),
             style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
         ]),
@@ -37,7 +37,7 @@ class WritingScreen extends StatelessWidget {
               final done = l.forms.where((f) => (store.writing[f.$2] ?? 0) >= 80).length;
               return Sheet(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                onTap: () => openTracing(context, '${l.name} harfi', [for (final f in l.forms) (label: f.$1, text: f.$2)]),
+                onTap: () => openTracing(context, l.nameIn(t.code), [for (final f in l.forms) (label: t(f.$1), text: f.$2)]),
                 child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   Expanded(
                     child: FittedBox(
@@ -48,7 +48,7 @@ class WritingScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(l.name, style: context.type.labelLarge),
+                  Text(l.nameIn(t.code), style: context.type.labelLarge),
                   Text('$done/${l.forms.length}', textDirection: TextDirection.ltr, style: context.type.labelSmall!.copyWith(color: context.colors.onSurfaceVariant)),
                 ]),
               );
@@ -106,15 +106,15 @@ class _TraceScreenState extends State<TraceScreen> {
   }
 
   String _verdict(TraceResult r) {
-    if (r.passed) return 'Juda yaxshi: ${r.score}%';
-    if (r.missedParts > 0) return 'Nuqta yoki belgi qolib ketdi, davom eting.';
-    if (r.accuracy < .8) return 'Chiziq harfdan chiqib ketdi. Sekinroq yozib koʻring.';
-    return 'Harfning bir qismi yozilmadi, davom eting.';
+    if (r.passed) return context.t('great', r.score);
+    if (r.missedParts > 0) return context.t('missedMark');
+    if (r.accuracy < .8) return context.t('offLine');
+    return context.t('incomplete');
   }
 
   @override
   Widget build(BuildContext context) {
-    final r = _result;
+    final r = _result, t = context.t;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
@@ -132,7 +132,7 @@ class _TraceScreenState extends State<TraceScreen> {
                 child: LayoutBuilder(builder: (context, c) {
                   if (c.biggest != _size) WidgetsBinding.instance.addPostFrameCallback((_) => _fit(c.biggest));
                   return Semantics(
-                    label: 'Yozish maydoni: ${_item.text}',
+                    label: '${t('writing')}: ${_item.text}',
                     child: Listener(
                       behavior: HitTestBehavior.opaque,
                       onPointerDown: (e) {
@@ -170,17 +170,17 @@ class _TraceScreenState extends State<TraceScreen> {
               ),
             ),
             Row(children: [
-              const Text('Xiralik'),
+              Text(t('visibility')),
               Expanded(
                 child: Slider(
                   max: .5,
                   value: _guide,
-                  semanticFormatterCallback: (v) => v == 0 ? 'Harf yashirin' : '${(v * 200).round()}%',
+                  semanticFormatterCallback: (v) => '${(v * 200).round()}%',
                   onChanged: (v) => setState(() => _guide = v),
                 ),
               ),
               IconButton(
-                tooltip: 'Oxirgi chiziqni bekor qilish',
+                tooltip: t('undo'),
                 onPressed: _strokes.isEmpty ? null : () => setState(() {
                   _strokes.removeLast();
                   _result = null;
@@ -188,7 +188,7 @@ class _TraceScreenState extends State<TraceScreen> {
                 icon: const Icon(Icons.undo),
               ),
               IconButton(
-                tooltip: 'Tozalash',
+                tooltip: t('clear'),
                 onPressed: _strokes.isEmpty ? null : () => setState(() {
                   _strokes.clear();
                   _result = null;
@@ -198,7 +198,7 @@ class _TraceScreenState extends State<TraceScreen> {
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              IconButton.outlined(tooltip: 'Oldingi', onPressed: _i == 0 ? null : () => _go(_i - 1), icon: const Icon(Icons.chevron_left)),
+              IconButton.outlined(tooltip: t('previous'), onPressed: _i == 0 ? null : () => _go(_i - 1), icon: const Icon(Icons.chevron_left)),
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton(
@@ -208,12 +208,12 @@ class _TraceScreenState extends State<TraceScreen> {
                       : _strokes.isEmpty || _glyph == null
                           ? null
                           : _check,
-                  child: Text(!(r?.passed ?? false) ? 'Tekshirish' : _i + 1 < widget.items.length ? 'Keyingisi' : 'Tugatish'),
+                  child: Text(!(r?.passed ?? false) ? t('check') : _i + 1 < widget.items.length ? t('next') : t('finish')),
                 ),
               ),
               const SizedBox(width: 8),
               IconButton.outlined(
-                tooltip: 'Keyingi',
+                tooltip: t('next'),
                 onPressed: _i + 1 < widget.items.length ? () => _go(_i + 1) : null,
                 icon: const Icon(Icons.chevron_right),
               ),

@@ -7,9 +7,7 @@ class FakeEngine implements RecitationEngine {
   Object? prepareError;
   ({int surah, int from, int to})? passage;
   @override
-  bool get ready => true;
-  @override
-  Future<void> prepare(void Function(double) onProgress) async {
+  Future<void> prepare() async {
     if (prepareError case final e?) throw e;
   }
 

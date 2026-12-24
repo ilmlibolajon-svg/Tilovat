@@ -1,28 +1,31 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tilovat/audio/player.dart';
+import 'package:tilovat/audio/reciters.dart';
 import 'package:tilovat/data/quran.dart';
 import 'package:tilovat/data/store.dart';
 import 'package:tilovat/data/surah_names.dart';
 import 'package:tilovat/data/translit.dart';
 
-Quran loadQuran() => Quran.parse(
-      File('assets/data/quran.json').readAsStringSync(),
-      File('assets/data/uz_mansour.json').readAsStringSync(),
-    );
+Quran loadQuran() => Quran.parse(File('assets/data/quran.json').readAsStringSync());
+
+List<List<String>> loadTranslation(String code) => [
+      for (final s in jsonDecode(utf8.decode(gzip.decode(File('assets/translations/$code.json.gz').readAsBytesSync()))) as List)
+        (s as List).cast<String>(),
+    ];
+
+Map<String, dynamic> readJson(String path) => jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
 
 void main() {
   final q = loadQuran();
+  final uz = loadTranslation('uz');
 
-  test('Qurʼon toʻliq: 114 sura, 6236 oyat, har biriga tarjima', () {
+  test('Qurʼon toʻliq: 114 sura, 6236 oyat', () {
     expect(q.surahs.length, 114);
     expect(surahNames.length, 114);
     expect(q.surahs.last.firstId + q.surahs.last.ayahs.length - 1, 6236);
-    for (final s in q.surahs) {
-      expect(q.translation[s.number - 1].length, s.ayahs.length);
-    }
     for (final id in [1, 7, 8, 293, 6236]) {
       expect(q.idOf(q.refOf(id)), id);
     }
@@ -41,8 +44,8 @@ void main() {
     expect(q.findAyahs('2:287'), isEmpty);
     expect(q.findSurahs('yosin').single.number, 36);
     expect(q.findSurahs("an'om").single.number, 6);
-    expect(q.findAyahs('parvardigori'), q.findAyahs('Парвардигори'));
-    expect(q.findAyahs('parvardigori'), contains((surah: 1, ayah: 2)));
+    expect(q.findAyahs('parvardigori', translation: uz), q.findAyahs('Парвардигори', translation: uz));
+    expect(q.findAyahs('parvardigori', translation: uz), contains((surah: 1, ayah: 2)));
     expect(q.findAyahs('الحمد لله رب العالمين'), contains((surah: 1, ayah: 2)));
     expect(q.findAyahs('قل هو الله أحد'), contains((surah: 112, ayah: 1)));
   });
@@ -51,12 +54,54 @@ void main() {
     expect(toLatin('Ер ва еттинчи қиёмат'), 'Yer va yettinchi qiyomat');
     expect(toLatin('Аллоҳ раҳмли, Ўзи ғойибни билади'), 'Alloh rahmli, Oʻzi gʻoyibni biladi');
     expect(toLatin('Шайтон ШАЙТОН'), 'Shayton SHAYTON');
-    final left = {for (final s in q.translation) for (final t in s) ...RegExp('[а-яўқғҳё]', caseSensitive: false).allMatches(toLatin(t)).map((m) => m[0])};
+    final left = {for (final s in uz) for (final t in s) ...RegExp('[а-яўқғҳё]', caseSensitive: false).allMatches(toLatin(t)).map((m) => m[0])};
     expect(left, isEmpty);
   });
 
-  test('audio manzili', () {
-    expect(ayahUrl(reciters.first, (surah: 2, ayah: 5)), 'https://everyayah.com/data/Alafasy_128kbps/002005.mp3');
+  test('60 ta tarjimaning har birida barcha oyatlar bor', () {
+    final index = readJson('assets/translations/index.json');
+    expect(index.length, 60);
+    for (final code in index.keys) {
+      final t = loadTranslation(code);
+      expect([for (final s in t) s.length], [for (final s in q.surahs) s.ayahs.length], reason: code);
+      expect(t.any((s) => s.any((a) => a.isEmpty)), isFalse, reason: code);
+    }
+  });
+
+  test('har bir tilda barcha matnlar va {n} belgilari joyida', () {
+    final en = readJson('assets/i18n/en.json');
+    for (final code in readJson('assets/i18n/index.json').keys) {
+      final t = readJson('assets/i18n/$code.json');
+      expect(t.keys.toSet(), en.keys.toSet(), reason: code);
+      for (final k in en.keys) {
+        expect('{n}'.allMatches(t[k] as String).length, '{n}'.allMatches(en[k] as String).length, reason: '$code $k');
+      }
+    }
+  });
+
+  test('kodda ishlatilgan har bir matn kaliti mavjud', () {
+    final en = readJson('assets/i18n/en.json');
+    final used = {
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        for (final m in RegExp(r"\bt\('(\w+)'").allMatches(f.readAsStringSync())) m[1]!,
+    };
+    expect(used.length, greaterThan(60));
+    expect(used.difference(en.keys.toSet()), isEmpty);
+  });
+
+  test('qorilar: manzillar va oyat vaqtlari', () {
+    expect(reciterById('alafasy').ayahUrl((surah: 2, ayah: 5)), 'https://everyayah.com/data/Alafasy_128kbps/002005.mp3');
+    expect(reciterById('alijon').surahUrl(2), 'https://cdn.mp3quran.net/audio/alijon-hamdan/r1/002.mp3');
+    expect({for (final r in reciters) r.id}.length, reciters.length);
+    final timings = readJson('assets/data/timings.json');
+    for (final r in reciters.where((r) => r.timed)) {
+      final t = timings[r.id] as List;
+      for (final s in q.surahs) {
+        final ms = (t[s.number - 1] as List).cast<int>();
+        expect(ms.length, s.ayahs.length + 1);
+        expect([for (var i = 1; i < ms.length; i++) ms[i] > ms[i - 1]], everyElement(isTrue), reason: '${r.id} ${s.number}');
+      }
+    }
   });
 
   group('saqlash va reja', () {
