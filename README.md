@@ -14,7 +14,7 @@ flutter build ipa                    # iOS, faqat Mac va Xcode bilan
 flutter test
 ```
 
-Ovoz modeli, 60 tildagi tarjima va 32 tildagi ilova matnlari ilova ichida keladi: tilovatni kuzatish internetsiz, serversiz ishlaydi. Faqat qori ovozi birinchi marta internetdan olinadi va telefonda saqlanadi (butun sura fayli 5 daqiqadan uzun boʻlsa, saqlanmay oqim bilan eshittiriladi).
+Ovoz modeli, 60 tildagi 61 ta tarjima va 32 tildagi ilova matnlari ilova ichida keladi: tilovatni kuzatish internetsiz, serversiz ishlaydi. Faqat qori ovozi birinchi marta internetdan olinadi va telefonda saqlanadi (butun sura fayli 5 daqiqadan uzun boʻlsa, saqlanmay oqim bilan eshittiriladi).
 
 ## Yangi til qoʻshish
 

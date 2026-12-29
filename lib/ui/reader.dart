@@ -281,13 +281,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ),
           if (tr != null && !hideTranslation)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                tr,
-                textDirection: const {'fa', 'ur', 'ps', 'ug', 'ku', 'he', 'bm'}.contains(s.store.shownTranslation) ? TextDirection.rtl : TextDirection.ltr,
-                style: context.type.bodyMedium!.copyWith(color: context.colors.onSurfaceVariant, height: 1.5),
-              ),
+            _Translation(
+              key: ValueKey((s.store.shownTranslation, id)),
+              text: tr,
+              note: s.store.noteOf((surah: _surah.number, ayah: a)),
+              rtl: const {'fa', 'ur', 'ps', 'ug', 'ku', 'he', 'bm'}.contains(s.store.shownTranslation),
             ),
           if (s.store.bookmarks.contains(id))
             Align(alignment: AlignmentDirectional.centerStart, child: Icon(Icons.bookmark, size: 18, color: inks.gold, semanticLabel: context.t('bookmarks'))),
@@ -436,5 +434,43 @@ class _ReaderScreenState extends State<ReaderScreen> {
         Expanded(child: FilledButton(onPressed: _closeSession, child: Text(context.t('close')))),
       ]),
     ]);
+  }
+}
+
+/// Tarjima va, agar boʻlsa, bosilganda ochiladigan izohi.
+class _Translation extends StatefulWidget {
+  const _Translation({super.key, required this.text, required this.note, required this.rtl});
+  final String text;
+  final String? note;
+  final bool rtl;
+  @override
+  State<_Translation> createState() => _TranslationState();
+}
+
+class _TranslationState extends State<_Translation> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = widget.rtl ? TextDirection.rtl : TextDirection.ltr;
+    final style = context.type.bodyMedium!.copyWith(color: context.colors.onSurfaceVariant, height: 1.5);
+    final labels = MaterialLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(widget.text, textDirection: dir, style: style),
+        if (widget.note case final note?) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: IconButton(
+              tooltip: _open ? labels.expandedIconTapHint : labels.collapsedIconTapHint,
+              onPressed: () => setState(() => _open = !_open),
+              icon: Icon(_open ? Icons.expand_less : Icons.notes, size: 20),
+            ),
+          ),
+          if (_open) Text(note, textDirection: dir, style: style.copyWith(fontSize: 13)),
+        ],
+      ]),
+    );
   }
 }

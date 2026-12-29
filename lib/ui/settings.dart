@@ -62,7 +62,7 @@ class SettingsScreen extends StatelessWidget {
           store.shownTranslation,
           (id) => _apply(context, () => store.translationCode = id),
         ),
-        if (store.shownTranslation == 'uz')
+        if (store.uzbekTranslation)
           SwitchListTile(
             title: const Text('Tarjima lotin yozuvida'),
             value: store.latin,

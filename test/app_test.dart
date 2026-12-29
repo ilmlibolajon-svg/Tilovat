@@ -85,6 +85,30 @@ void main() {
     expect(Directionality.of(t.element(find.byType(Shell))), TextDirection.rtl);
   });
 
+  testWidgets('Muhammad Sodiq tarjimasi: matn koʻrinadi, izoh bosilganda ochiladi, lotinda ham', (t) async {
+    final content = await open(t, 'uz');
+    await t.runAsync(() async {
+      store.translationCode = 'uz-sodiq';
+      await content.apply(store, const [Locale('uz')]);
+    });
+    openReader(t.element(find.byType(Shell)), (surah: 112, ayah: 1));
+    await t.pumpAndSettle();
+    final latin = store.latin;
+    store.change(() => store.latin = false);
+    await t.pumpAndSettle();
+    expect(find.text('Аллоҳ — Сомаддир.'), findsOneWidget);
+    expect(find.textContaining('Ҳожатларни'), findsNothing);
+    await t.tap(find.byIcon(Icons.notes).first);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Ҳожатларни'), findsOneWidget);
+    store.change(() => store.latin = true);
+    await t.pumpAndSettle();
+    expect(find.text('Alloh — Somaddir.'), findsOneWidget);
+    expect(find.textContaining('Hojatlarni'), findsOneWidget);
+    store.latin = latin;
+    expect(t.takeException(), isNull);
+  });
+
   // Har bir til kichik ekranda va kattalashtirilgan yozuvda ham sigʻishi kerak.
   for (final code in Directory('assets/i18n').listSync().map((f) => f.uri.pathSegments.last.split('.').first).where((c) => c != 'index').toList()..sort()) {
     testWidgets('ekranlar sigʻadi: $code', (t) async {

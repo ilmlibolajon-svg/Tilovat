@@ -101,10 +101,18 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  String? translationOf(AyahRef r) {
-    final s = translation?[r.surah - 1][r.ayah - 1];
-    return s != null && latin && shownTranslation == 'uz' ? toLatin(s) : s;
+  /// Oʻzbekcha tarjimalar kirillda saqlanadi, lotinda koʻrsatish mumkin.
+  bool get uzbekTranslation => shownTranslation.startsWith('uz');
+
+  String? _part(AyahRef r, int i) {
+    // Baʼzi tarjimalarda matndan keyin boʻsh qator bilan ajratilgan izoh bor.
+    final parts = translation?[r.surah - 1][r.ayah - 1].split('\n\n');
+    if (parts == null || i >= parts.length) return null;
+    return latin && uzbekTranslation ? toLatin(parts[i]) : parts[i];
   }
+
+  String? translationOf(AyahRef r) => _part(r, 0);
+  String? noteOf(AyahRef r) => _part(r, 1);
 
   DateTime get now => _clock();
   DateTime _day(int offset) => DateTime(now.year, now.month, now.day + offset);

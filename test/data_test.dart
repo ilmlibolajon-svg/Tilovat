@@ -58,9 +58,9 @@ void main() {
     expect(left, isEmpty);
   });
 
-  test('60 ta tarjimaning har birida barcha oyatlar bor', () {
+  test('61 ta tarjimaning har birida barcha oyatlar bor', () {
     final index = readJson('assets/translations/index.json');
-    expect(index.length, 60);
+    expect(index.length, 61);
     for (final code in index.keys) {
       final t = loadTranslation(code);
       expect([for (final s in t) s.length], [for (final s in q.surahs) s.ayahs.length], reason: code);
