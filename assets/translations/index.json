@@ -1,12 +1,12 @@
 {
- "uz": {
-  "name": "Oʻzbekcha",
-  "author": "Alauddin Mansour",
-  "source": "QuranEnc.com"
- },
  "uz-sodiq": {
   "name": "Oʻzbekcha",
   "author": "Shayx Muhammad Sodiq Muhammad Yusuf",
+  "source": "QuranEnc.com"
+ },
+ "uz": {
+  "name": "Oʻzbekcha",
+  "author": "Alauddin Mansour",
   "source": "QuranEnc.com"
  },
  "en": {

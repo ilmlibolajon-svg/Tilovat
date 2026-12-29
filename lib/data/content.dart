@@ -57,6 +57,7 @@ class Content {
   /// Til uchun odatiy tarjima. Arabcha oʻquvchiga tarjima kerak emas.
   String defaultTranslation(String language) => switch (language) {
         'ar' => '',
+        'uz' => 'uz-sodiq',
         'tk' => 'tr',
         _ => translations.containsKey(language) ? language : 'en',
       };

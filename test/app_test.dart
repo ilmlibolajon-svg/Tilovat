@@ -80,6 +80,8 @@ void main() {
   testWidgets('nomaʼlum telefon tili inglizchaga, arabcha tarjimasiz ochiladi', (t) async {
     await open(t, 'xx');
     expect((store.t.code, store.shownTranslation), ('en', 'en'));
+    await open(t, 'uz');
+    expect(store.shownTranslation, 'uz-sodiq');
     await open(t, 'ar');
     expect((store.t.code, store.translation), ('ar', null));
     expect(Directionality.of(t.element(find.byType(Shell))), TextDirection.rtl);
