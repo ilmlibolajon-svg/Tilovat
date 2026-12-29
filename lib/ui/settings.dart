@@ -50,6 +50,7 @@ class SettingsScreen extends StatelessWidget {
           (id) => _apply(context, () {
             store.language = id;
             store.translationCode = null;
+            store.latinChoice = null;
           }),
         ),
         choice(
@@ -64,9 +65,9 @@ class SettingsScreen extends StatelessWidget {
         ),
         if (store.uzbekTranslation)
           SwitchListTile(
-            title: const Text('Tarjima lotin yozuvida'),
+            title: Text(t.code == 'uz-Cyrl' ? 'Таржима лотин ёзувида' : 'Tarjima lotin yozuvida'),
             value: store.latin,
-            onChanged: (v) => store.change(() => store.latin = v),
+            onChanged: (v) => store.change(() => store.latinChoice = v),
           ),
         choice(
           t('reciter'),
@@ -122,7 +123,7 @@ class SettingsScreen extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             onPressed: () => showLicensePage(context: context, applicationName: 'Tilovat'),
-            child: Text(MaterialLocalizations.of(context).viewLicensesButtonLabel),
+            child: Text(t.code == 'uz-Cyrl' ? toCyrillic(MaterialLocalizations.of(context).viewLicensesButtonLabel) : MaterialLocalizations.of(context).viewLicensesButtonLabel),
           ),
         ),
       ]),

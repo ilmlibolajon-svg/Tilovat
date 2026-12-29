@@ -40,7 +40,7 @@ void main() {
     late Content content;
     await t.runAsync(() async {
       content = await Content.load();
-      await content.apply(store, [Locale(language)]);
+      await content.apply(store, [Content.localeOf(language)]);
     });
     await t.pumpWidget(TilovatApp(content: content, quran: quran, store: store, engine: engine, player: AyahPlayer()));
     await t.pumpAndSettle();
@@ -95,20 +95,32 @@ void main() {
     });
     openReader(t.element(find.byType(Shell)), (surah: 112, ayah: 1));
     await t.pumpAndSettle();
-    final latin = store.latin;
-    store.change(() => store.latin = false);
+    store.change(() => store.latinChoice = false);
     await t.pumpAndSettle();
     expect(find.text('Аллоҳ — Сомаддир.'), findsOneWidget);
     expect(find.textContaining('Ҳожатларни'), findsNothing);
     await t.tap(find.byIcon(Icons.notes).first);
     await t.pumpAndSettle();
     expect(find.textContaining('Ҳожатларни'), findsOneWidget);
-    store.change(() => store.latin = true);
+    store.change(() => store.latinChoice = true);
     await t.pumpAndSettle();
     expect(find.text('Alloh — Somaddir.'), findsOneWidget);
     expect(find.textContaining('Hojatlarni'), findsOneWidget);
-    store.latin = latin;
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('oʻzbekcha kirill: matnlar, sura nomi va tarjima bir alifboda, lotinga oʻtsa hammasi oʻtadi', (t) async {
+    final content = await open(t, 'uz-Cyrl');
+    expect((store.t.code, store.shownTranslation), ('uz-Cyrl', 'uz-sodiq'));
+    expect(find.textContaining('Фотиҳа'), findsOneWidget);
+    expect(store.translationOf((surah: 112, ayah: 2)), 'Аллоҳ — Сомаддир.');
+    await t.runAsync(() async {
+      store.language = 'uz';
+      await content.apply(store, const []);
+    });
+    await t.pumpAndSettle();
+    expect(find.textContaining('Fotiha'), findsOneWidget);
+    expect(store.translationOf((surah: 112, ayah: 2)), 'Alloh — Somaddir.');
   });
 
   // Har bir til kichik ekranda va kattalashtirilgan yozuvda ham sigʻishi kerak.

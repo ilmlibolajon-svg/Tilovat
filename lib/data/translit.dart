@@ -33,6 +33,36 @@ String toLatin(String s) {
   return out.toString();
 }
 
+const _digraphs = {'oʻ': 'ў', 'gʻ': 'ғ', 'sh': 'ш', 'ch': 'ч', 'yo': 'ё', 'yu': 'ю', 'ya': 'я', 'ye': 'е'};
+const _toCyr = {
+  'a': 'а', 'b': 'б', 'd': 'д', 'f': 'ф', 'g': 'г', 'h': 'ҳ', 'i': 'и', 'j': 'ж', 'k': 'к', 'l': 'л', 'm': 'м',
+  'n': 'н', 'o': 'о', 'p': 'п', 'q': 'қ', 'r': 'р', 's': 'с', 't': 'т', 'u': 'у', 'v': 'в', 'x': 'х', 'y': 'й',
+  'z': 'з', 'ʼ': 'ъ',
+};
+
+/// Sura va harf nomlari kabi qisqa oʻzbekcha matnni kirillga oʻgiradi.
+String toCyrillic(String s) {
+  final out = StringBuffer();
+  for (var i = 0; i < s.length;) {
+    final c = s[i], low = c.toLowerCase();
+    final two = i + 1 < s.length ? s.substring(i, i + 2).toLowerCase() : '';
+    var n = 1;
+    String r;
+    if (_digraphs[two] case final d? when !(two == 'yo' && s.startsWith('ʻ', i + 2))) {
+      r = d;
+      n = 2;
+    } else if (low == 'e') {
+      final prev = i == 0 ? '' : s[i - 1].toLowerCase();
+      r = _toCyr.containsKey(prev) && !'aiou'.contains(prev) ? 'е' : 'э';
+    } else {
+      r = _toCyr[low] ?? low;
+    }
+    out.write(c == low ? r : r.toUpperCase());
+    i += n;
+  }
+  return out.toString();
+}
+
 final _latinJunk = RegExp("[ʻʼ‘’'`]");
 
 /// Qidiruv uchun: ikkala yozuv ham, tutuq belgilari ham farqsiz.

@@ -68,6 +68,18 @@ void main() {
     }
   });
 
+  test('oʻzbekcha kirill matnlarda lotin harfi yoʻq, lotinga qaytarilsa asliga teng', () {
+    final lat = readJson('assets/i18n/uz.json');
+    readJson('assets/i18n/uz-Cyrl.json').forEach((k, v) {
+      expect((v as String).replaceAll('{n}', ''), isNot(matches('[A-Za-z]')), reason: k);
+      expect(foldUzbek(v), foldUzbek(lat[k] as String), reason: k);
+    });
+    for (final s in q.surahs) {
+      expect(foldUzbek(s.nameIn('uz-Cyrl')), foldUzbek(s.nameIn('uz')));
+    }
+    expect([for (final n in [40, 42, 36, 56]) q.surah(n).nameIn('uz-Cyrl')], ['Ғофир', 'Шўро', 'Ёсин', 'Воқеа']);
+  });
+
   test('har bir tilda barcha matnlar va {n} belgilari joyida', () {
     final en = readJson('assets/i18n/en.json');
     for (final code in readJson('assets/i18n/index.json').keys) {

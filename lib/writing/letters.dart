@@ -1,8 +1,14 @@
+import '../data/translit.dart';
+
 class Letter {
   const Letter(this.char, this.uzbek, this.latin, {this.joins = true});
   final String char, uzbek, latin;
 
-  String nameIn(String language) => language == 'uz' ? uzbek : latin;
+  String nameIn(String language) => switch (language) {
+        'uz' => uzbek,
+        'uz-Cyrl' => toCyrillic(uzbek),
+        _ => latin,
+      };
 
   /// Oʻzidan keyingi harfga ulanadimi.
   final bool joins;

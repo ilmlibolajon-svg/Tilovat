@@ -20,6 +20,7 @@ class Surah {
 
   String nameIn(String language) => switch (language) {
         'uz' => surahNames[number - 1],
+        'uz-Cyrl' => toCyrillic(surahNames[number - 1]),
         'ar' || 'fa' || 'ur' => arabic,
         _ => latin,
       };

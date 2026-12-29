@@ -49,7 +49,12 @@ class Content {
 
   /// Telefon tillaridan ilovada bor birinchisi.
   String systemLanguage(List<Locale> locales) =>
-      locales.map((l) => l.languageCode).firstWhere(languages.containsKey, orElse: () => 'en');
+      locales.expand((l) => ['${l.languageCode}-${l.scriptCode}', l.languageCode]).firstWhere(languages.containsKey, orElse: () => 'en');
+
+  static Locale localeOf(String code) {
+    final p = code.split('-');
+    return Locale.fromSubtags(languageCode: p.first, scriptCode: p.length > 1 ? p[1] : null);
+  }
 
   Future<Strings> strings(String code) async =>
       Strings(code, code == 'en' ? _english : (await _json('assets/i18n/$code.json')).cast(), _english);
@@ -57,7 +62,7 @@ class Content {
   /// Til uchun odatiy tarjima. Arabcha oʻquvchiga tarjima kerak emas.
   String defaultTranslation(String language) => switch (language) {
         'ar' => '',
-        'uz' => 'uz-sodiq',
+        'uz' || 'uz-Cyrl' => 'uz-sodiq',
         'tk' => 'tr',
         _ => translations.containsKey(language) ? language : 'en',
       };

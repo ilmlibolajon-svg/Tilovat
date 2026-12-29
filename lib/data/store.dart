@@ -45,7 +45,7 @@ class AppStore extends ChangeNotifier {
     language = j['language'] as String? ?? language;
     translationCode = j['translation'] as String?;
     repeat = j['repeat'] as int? ?? repeat;
-    latin = j['latin'] as bool? ?? latin;
+    latinChoice = j['latin'] as bool?;
     pronunciation = j['pronunciation'] as bool? ?? pronunciation;
     dailyGoal = j['dailyGoal'] as int? ?? dailyGoal;
     theme = j['theme'] as int? ?? theme;
@@ -70,7 +70,9 @@ class AppStore extends ChangeNotifier {
   /// `null`: tilga mos odatiy tarjima, boʻsh satr: tarjimasiz.
   String? translationCode;
   int repeat = 1;
-  bool latin = true;
+  /// Oʻzbekcha tarjima yozuvi. `null`: ilova tilining alifbosi.
+  bool? latinChoice;
+  bool get latin => latinChoice ?? t.code != 'uz-Cyrl';
   bool pronunciation = false;
   int dailyGoal = 10;
 
@@ -207,7 +209,7 @@ class AppStore extends ChangeNotifier {
           'fontSize': fontSize,
           'reciter': reciter,
           'repeat': repeat,
-          'latin': latin,
+          'latin': latinChoice,
           'language': language,
           'translation': translationCode,
           'pronunciation': pronunciation,

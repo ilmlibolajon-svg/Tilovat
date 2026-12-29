@@ -51,8 +51,8 @@ class TilovatApp extends StatelessWidget {
             theme: buildTheme(Brightness.light),
             darkTheme: buildTheme(Brightness.dark),
             themeMode: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark][Services.of(context).store.theme],
-            locale: Locale(Services.of(context).store.t.code),
-            supportedLocales: [for (final c in content.languages.keys) Locale(c)],
+            locale: Content.localeOf(Services.of(context).store.t.code),
+            supportedLocales: [for (final c in content.languages.keys) Content.localeOf(c)],
             localizationsDelegates: const [
               _WithFallback<MaterialLocalizations>(GlobalMaterialLocalizations.delegate),
               _WithFallback<CupertinoLocalizations>(GlobalCupertinoLocalizations.delegate),
